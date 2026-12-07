@@ -58,65 +58,47 @@
       display: none;
     }
     .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    /* Mobile: ép màu nền solid xanh #0088FF để giữ đồng hồ/pin màu trắng, dùng 100vh cho PWA standalone để tránh hở 59px dưới đáy */
+    #iosTopBlurKiller,
+    #iosBottomWhiteShield {
+      display: none;
     }
 
-    .thin-scrollbar::-webkit-scrollbar {
-      width: 5px;
-    }
-    .thin-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 9999px;
-    }
-
-    .grab-scroll {
-      cursor: grab;
-    }
-    .grab-scroll.grabbing {
-      cursor: grabbing;
-      user-select: none;
-    }
-
-    /* Khung điện thoại trên máy tính (Desktop) */
-    .phone-shell {
-      width: 390px;
-      height: min(844px, 95vh);
-      border-radius: 42px;
-      border: 8px solid #1E293B;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
-      transition: all 0.2s ease;
-    }
-
-    /* Chế độ Toàn màn hình trên PC */
-    body.fs-stretch .phone-shell {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      max-width: 100vw;
-      border: none;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    body.fs-clean .phone-shell {
-      height: 98vh;
-      border: none;
-      border-radius: 24px;
-    }
-
-    /* Mobile: ép màu nền solid xanh #0088FF để iOS 26 không tạo blur trắng phía trên và giữ đồng hồ/pin màu trắng */
     @media (max-width: 640px) {
       html, body {
         background-color: #0088FF !important;
         background-image: none !important;
-        height: 100%;
+        height: 100dvh;
         width: 100%;
       }
+      #iosTopBlurKiller {
+        display: block;
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 8px;
+        height: 36px;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(90deg, var(--zalo-blue-start) 0%, var(--zalo-blue-end) 100%);
+      }
+      #iosBottomWhiteShield {
+        display: block;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: -20px;
+        height: 100px;
+        z-index: 1;
+        pointer-events: none;
+        background: #FFFFFF;
+      }
       #phoneStage {
+        position: relative;
+        z-index: 2;
         background: transparent;
         width: 100%;
-        height: 100%;
+        height: 100dvh;
       }
       .phone-shell {
         position: fixed;
@@ -124,19 +106,37 @@
         left: 0;
         right: 0;
         bottom: 0;
+        z-index: 2;
         width: 100%;
-        height: 100%;
+        height: 100dvh;
         max-width: 100vw;
         border: none;
         border-radius: 0;
         box-shadow: none;
         transition: none;
       }
+      .zalo-header-gradient {
+        padding-top: calc(env(safe-area-inset-top, 0px) + 2px);
+      }
     }
 
-    /* Khoảng đệm đáy gọn đúng chuẩn Zalo iOS, tự thu gọn sát bàn phím khi gõ */
+    /* Chế độ App từ Màn hình chính (PWA Standalone): bắt buộc dùng 100vh thay vì 100%/100dvh để fix lỗi hở mép đáy trên iOS */
+    @media (max-width: 640px) and (display-mode: standalone) {
+      html, body, #phoneStage, .phone-shell {
+        height: 100vh !important;
+        min-height: 100vh !important;
+      }
+    }
+    body.is-standalone,
+    body.is-standalone #phoneStage,
+    body.is-standalone .phone-shell {
+      height: 100vh;
+      min-height: 100vh;
+    }
+
+    /* Khoảng đệm đáy gọn đúng chuẩn Zalo iOS, phủ trắng đều xuống cạnh dưới và tự co sát bàn phím khi gõ */
     .zalo-input-dock {
-      padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 14px), 6px);
+      padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 8px), 8px);
     }
     body.kbd-open .zalo-input-dock {
       padding-bottom: 4px !important;
@@ -273,6 +273,10 @@
   </style>
 </head>
 <body class="flex w-screen overflow-hidden">
+
+  <!-- Lớp kỹ thuật tắt blur cạnh trên của iOS 26/27 PWA & lớp nền trắng chống hở mép đáy -->
+  <div id="iosTopBlurKiller" aria-hidden="true"></div>
+  <div id="iosBottomWhiteShield" aria-hidden="true"></div>
 
   <!-- =========================================================
        KHU VỰC HIỂN THỊ ĐIỆN THOẠI ZALO (TRUNG TÂM / TRÀN VIỀN)
@@ -847,6 +851,23 @@
 
       if (isStandalone) document.body.classList.add('is-standalone');
       if (isMobileReal) document.body.classList.add('is-mobile-real');
+
+      // Tắt hiệu ứng làm mờ (progressive edge blur) phía trên trên iOS 26/27 PWA khi mở app hoặc quay lại app
+      function clearIosTopEdgeBlur() {
+        const killer = document.getElementById('iosTopBlurKiller');
+        if (!killer) return;
+        killer.style.top = '8px';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            killer.style.top = '2px';
+          });
+        });
+      }
+      clearIosTopEdgeBlur();
+      window.addEventListener('pageshow', clearIosTopEdgeBlur);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') clearIosTopEdgeBlur();
+      });
 
       // Tự động tạo icon Zalo PNG 180x180 + Web Manifest để khi "Thêm vào MH chính" có icon & chạy Fullscreen 100%
       (function setupPwaAssets() {
