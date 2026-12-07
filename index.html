@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Zalo" />
   <meta name="theme-color" content="#0084FF" />
-  <title>Zalo iOS - Giả Lập Tin Nhắn</title>
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="webManifest" rel="manifest" href="" />
+  <title>Zalo</title>
   <script src="https://cdn.tailwindcss.com"></script>
 
   <style>
@@ -25,99 +29,47 @@
       box-sizing: border-box;
     }
 
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: #0B1120;
       color: #F8FAFC;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      height: 100dvh;
-      width: 100vw;
     }
 
     /* Ẩn thanh cuộn trong khung chat để giống app thật 100% */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    .thin-scrollbar::-webkit-scrollbar {
-      width: 5px;
-    }
-    .thin-scrollbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .thin-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 9999px;
-    }
-
-    /* Khung điện thoại Zalo */
-    .zalo-header-gradient {
-      background: linear-gradient(90deg, #0084FF 0%, #00A6FF 100%);
-    }
-
-    .zalo-chat-bg {
-      background-color: #E2ECF4;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
-    }
-
-    .grab-scroll {
-      cursor: grab;
-    }
-    .grab-scroll.grabbing {
-      cursor: grabbing;
-      user-select: none;
-    }
-
-    /* Desktop Phone Frame */
-    @media (min-width: 641px) {
-      .phone-shell {
-        aspect-ratio: 9 / 19.5;
-        height: min(92vh, 844px);
-        max-width: 410px;
-        border-radius: 44px;
-        border: 8px solid #1E293B;
-        box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.85);
-      }
-
-      /* Fullscreen mode: Khung dọc sạch */
-      body.fs-clean .phone-shell {
-        height: 98vh;
-        max-height: 920px;
-        border: none;
-        border-radius: 28px;
-        box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
-      }
-
-      /* Fullscreen mode: Tràn màn hình 100% */
-      body.fs-stretch .phone-shell {
-        aspect-ratio: auto;
-        width: 100vw;
-        height: 100dvh;
-        max-width: 100vw;
-        max-height: 100dvh;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-      }
-    }
-
-    /* Mobile: luôn tràn viền 100% như app thật */
+    /* Mobile: luôn tràn viền 100% sát mép trên/dưới, không bị hở nền đen gây blur */
     @media (max-width: 640px) {
+      html, body {
+        background: linear-gradient(to bottom, #0084FF 0%, #0084FF 50%, #FFFFFF 50%, #FFFFFF 100%);
+        height: 100%;
+        width: 100%;
+      }
+      #phoneStage {
+        background: transparent;
+        width: 100%;
+        height: 100%;
+      }
       .phone-shell {
-        width: 100vw;
-        height: 100dvh;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         max-width: 100vw;
         border: none;
         border-radius: 0;
         box-shadow: none;
       }
+    }
+
+    .zalo-input-dock {
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);
     }
 
     /* Hiệu ứng 3 chấm sóng "Đang soạn tin" chuẩn Zalo iOS */
@@ -236,21 +188,21 @@
     }
   </style>
 </head>
-<body class="flex h-dvh w-screen overflow-hidden">
+<body class="flex w-screen overflow-hidden">
 
   <!-- =========================================================
        KHU VỰC HIỂN THỊ ĐIỆN THOẠI ZALO (TRUNG TÂM / TRÀN VIỀN)
        ========================================================= -->
-  <main id="phoneStage" class="flex-1 flex items-center justify-center bg-slate-950 relative overflow-hidden">
+  <main id="phoneStage" class="flex-1 flex items-center justify-center bg-transparent sm:bg-slate-950 relative overflow-hidden">
 
     <!-- KHUNG APP ZALO iOS -->
     <div id="phoneShell" class="phone-shell relative flex flex-col overflow-hidden bg-[#E2ECF4] w-full">
 
-      <!-- 1. TOP HEADER: STATUS BAR + ZALO NAV BAR -->
+      <!-- 1. TOP HEADER: ZALO NAV BAR (TỰ KHỚP THANH GIỜ THẬT CỦA ĐIỆN THOẠI) -->
       <header class="zalo-header-gradient flex-none text-white select-none z-20 safe-top">
 
-        <!-- 1A. iOS STATUS BAR (Bật/Tắt trong cài đặt để không bị đè trên điện thoại thật) -->
-        <div id="iosStatusBar" class="h-[34px] px-6 pt-1.5 flex items-center justify-between">
+        <!-- ZALO NAVIGATION BAR -->
+        <div class="h-[52px] px-2.5 flex items-center justify-between">
           <!-- Giờ thực tế -->
           <span id="sbClock" class="text-[15px] font-semibold tracking-tight leading-none">10:06</span>
 
@@ -346,7 +298,7 @@
       </div>
 
       <!-- 3. THANH NHẬP TIN NHẮN ZALO PHÍA DƯỚI -->
-      <div class="flex-none bg-white border-t border-[#E6E8EB] z-20">
+      <div class="zalo-input-dock flex-none bg-white border-t border-[#E6E8EB] z-20">
         <div class="px-2.5 py-[7px] flex items-center gap-2">
           <!-- Icon Sticker mặt cười lè lưỡi chuẩn Zalo -->
           <button id="stickerBtn" type="button" class="p-1 text-[#666666] active:opacity-60 transition flex-none">
@@ -441,11 +393,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Thanh Home Bar iOS -->
-        <div id="iosHomeBar" class="h-[18px] bg-white flex items-center justify-center safe-bottom">
-          <div class="w-[134px] h-[5px] bg-[#111111] rounded-full"></div>
-        </div>
       </div>
 
     </div>
@@ -509,7 +456,7 @@
             </button>
           </div>
           <p class="text-[11px] text-slate-400 leading-relaxed">
-            Trên iPhone Safari: bấm <strong class="text-slate-200">Chia sẻ → Thêm vào MH chính</strong> để mở full màn hình 100% không thấy thanh địa chỉ web. Khi đang Fullscreen, bấm icon <strong class="text-slate-200">≡</strong> trên header để mở lại bảng này.
+            <strong class="text-amber-300">Lưu ý trên iPhone:</strong> Apple không cho trình duyệt tự ẩn thanh địa chỉ web. Để <strong>full màn hình 100%</strong> giống app Zalo thật, hãy mở bằng <strong>Safari</strong> → bấm nút <strong>Chia sẻ (↑)</strong> → <strong>Thêm vào MH chính</strong> → mở icon <strong>Zalo</strong> ngoài màn hình chính.
           </p>
         </div>
 
@@ -568,14 +515,14 @@
           <div id="customClockRow" class="hidden flex items-center justify-between gap-2">
             <span class="text-xs text-slate-400">Giờ tùy chỉnh:</span>
             <input id="customClockInput" type="text" value="10:06" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white text-center" />
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs">
-              <span class="text-slate-300">Phần trăm pin iOS</span>
-              <span id="batteryValLabel" class="font-mono text-blue-300">31%</span>
+        <!-- Tùy chọn Bàn phím ảo -->
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Bàn phím ảo iOS</div>
+              <div class="text-[11px] text-slate-400">Trượt lên khi nhấn vào ô Tin nhắn (tiện trên PC)</div>
             </div>
-            <input id="batterySlider" type="range" min="5" max="100" value="31" class="w-full accent-[#0084FF] cursor-pointer" />
+            <input id="toggleVirtualKbd" type="checkbox" class="w-4 h-4 accent-[#0084FF] cursor-pointer" />
           </div>
         </div>
 
@@ -785,6 +732,43 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       MODAL 4: HƯỚNG DẪN FULL MÀN HÌNH 100% TRÊN IPHONE (PWA)
+       ========================================================= -->
+  <div id="iosFsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Cách Full màn hình 100% trên iPhone</h3>
+        <button id="closeIosFsModalBtn" type="button" class="text-slate-400 hover:text-white px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Apple khóa tính năng tự ẩn thanh địa chỉ trong trình duyệt Safari/Chrome trên iPhone. Để <strong class="text-blue-300">mất hoàn toàn thanh địa chỉ web &amp; thanh công cụ dưới</strong> như đang mở app Zalo thật, bạn chỉ cần làm đúng 3 bước (mất 5 giây):
+      </p>
+      <ol class="space-y-2.5 text-xs text-slate-200">
+        <li class="flex gap-2.5 items-start">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center flex-none text-[11px]">1</span>
+          <span>Mở trang web này bằng <strong>Safari</strong> (hoặc bấm nút Chia sẻ ngay trên Chrome iOS bản mới).</span>
+        </li>
+        <li class="flex gap-2.5 items-start">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center flex-none text-[11px]">2</span>
+          <span>Bấm biểu tượng <strong>Chia sẻ</strong> (ô vuông có mũi tên chỉ lên <strong>↑</strong>) → kéo xuống chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</span>
+        </li>
+        <li class="flex gap-2.5 items-start">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center flex-none text-[11px]">3</span>
+          <span>Thoát ra màn hình chính iPhone và bấm mở biểu tượng <strong>Zalo</strong> vừa tạo — web sẽ chạy <strong>tràn viền 100% không còn thanh địa chỉ</strong>!</span>
+        </li>
+      </ol>
+      <div class="flex gap-2 pt-1">
+        <button id="copyPageUrlBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 text-xs font-semibold border border-slate-700 transition">
+          Sao chép link để mở Safari
+        </button>
+        <button id="okIosFsModalBtn" type="button" class="px-4 py-2.5 rounded-xl zalo-header-gradient text-white text-xs font-semibold">
+          Đã hiểu
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST THÔNG BÁO -->
   <div id="toastHost" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
 
@@ -794,6 +778,52 @@
   <script>
     (() => {
       const STORAGE_KEY = 'zalo_ios_sim_v2';
+
+      // Phát hiện thiết bị iPhone / chế độ App Standalone (Thêm vào MH chính)
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+      const isMobileReal = window.innerWidth <= 640 || isIOS;
+
+      if (isStandalone) document.body.classList.add('is-standalone');
+      if (isMobileReal) document.body.classList.add('is-mobile-real');
+
+      // Tự động tạo icon Zalo PNG 180x180 + Web Manifest để khi "Thêm vào MH chính" có icon & chạy Fullscreen 100%
+      (function setupPwaAssets() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 180, 180);
+          grad.addColorStop(0, '#0084FF');
+          grad.addColorStop(1, '#0068FF');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 180, 180);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 62px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Zalo', 90, 94);
+          const pngIcon = canvas.toDataURL('image/png');
+          const touchLink = document.getElementById('appleTouchIcon');
+          if (touchLink) touchLink.href = pngIcon;
+
+          const manifest = {
+            name: 'Zalo',
+            short_name: 'Zalo',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#0084FF',
+            theme_color: '#0084FF',
+            icons: [{ src: pngIcon, sizes: '180x180', type: 'image/png' }],
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestLink = document.getElementById('webManifest');
+          if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+        } catch (e) {}
+      })();
 
       // Avatar SVG mặc định (không bao giờ bị lỗi ảnh)
       function makeAvatarSvg(initials, bg1, bg2) {
@@ -878,10 +908,6 @@
         ...getMomTemplate(),
         isTyping: true,
         activeInputSender: 'me',
-        showStatusBar: true,
-        syncRealClock: true,
-        customClock: '10:06',
-        battery: 31,
         virtualKeyboard: false,
         fsMode: 'stretch', // 'stretch' | 'clean'
       };
@@ -906,10 +932,7 @@
       // ==========================================
       // DOM ELEMENTS
       // ==========================================
-      const iosStatusBar = document.getElementById('iosStatusBar');
-      const sbClock = document.getElementById('sbClock');
-      const sbBatteryFill = document.getElementById('sbBatteryFill');
-      const sbBatteryText = document.getElementById('sbBatteryText');
+      const phoneShell = document.getElementById('phoneShell');
       const headerName = document.getElementById('headerName');
       const headerStatus = document.getElementById('headerStatus');
       const chatScrollArea = document.getElementById('chatScrollArea');
@@ -920,6 +943,22 @@
       const iosVirtualKeyboard = document.getElementById('iosVirtualKeyboard');
       const controlPanel = document.getElementById('controlPanel');
       const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+      // Tự căn chiều cao mượt khi mở bàn phím thật trên iPhone
+      if (window.visualViewport && isMobileReal) {
+        const syncViewportHeight = () => {
+          const vv = window.visualViewport;
+          if (vv.height >= window.innerHeight - 80) {
+            phoneShell.style.height = '';
+            phoneShell.style.top = '';
+          } else {
+            phoneShell.style.height = vv.height + 'px';
+            phoneShell.style.top = vv.offsetTop + 'px';
+          }
+        };
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
 
       // ==========================================
       // TIỆN ÍCH
@@ -940,25 +979,11 @@
       }
 
       // ==========================================
-      // ĐỒNG HỒ THỰC TẾ
-      // ==========================================
-      function updateClock() {
-        sbClock.textContent = state.syncRealClock ? getCurrentHHMM() : (state.customClock || '10:06');
-      }
-      setInterval(updateClock, 1000);
-
-      // ==========================================
       // RENDER TOÀN BỘ GIAO DIỆN ZALO iOS
       // ==========================================
       function renderHeaderAndChrome() {
         headerName.textContent = state.contactName || 'Người dùng Zalo';
         headerStatus.textContent = state.contactStatus || '';
-        iosStatusBar.classList.toggle('hidden', !state.showStatusBar);
-
-        const bat = Math.max(5, Math.min(100, Number(state.battery) || 31));
-        sbBatteryFill.style.width = bat + '%';
-        sbBatteryText.textContent = bat;
-        updateClock();
 
         // Trạng thái "••• Đang soạn tin"
         typingDock.classList.toggle('show', !!state.isTyping);
@@ -1266,6 +1291,20 @@
       }
 
       async function toggleFullscreen() {
+        // Đã chạy chế độ App từ Màn hình chính
+        if (isStandalone) {
+          closeDrawer();
+          showToast('Đang ở chế độ Full màn hình 100% rồi!');
+          return;
+        }
+
+        // Trên iPhone trình duyệt chặn Fullscreen API -> Mở hướng dẫn 3 bước Thêm vào MH chính
+        if (isIOS) {
+          closeDrawer();
+          document.getElementById('iosFsModal').classList.remove('hidden');
+          return;
+        }
+
         if (!isAppFullscreen) {
           applyFullscreenLayout(true);
           try {
@@ -1291,6 +1330,31 @@
       });
 
       document.getElementById('toggleFullscreenBtn').addEventListener('click', toggleFullscreen);
+
+      // Cập nhật nhãn nút Fullscreen cho phù hợp thiết bị iPhone / Standalone
+      if (isStandalone) {
+        document.getElementById('fullscreenBtnLabel').textContent = 'Đang Full màn hình 100% (App)';
+      } else if (isIOS) {
+        document.getElementById('fullscreenBtnLabel').textContent = 'Full màn hình 100% trên iPhone';
+      }
+
+      // Đóng / Sao chép link trong Modal hướng dẫn iPhone
+      const iosFsModal = document.getElementById('iosFsModal');
+      document.getElementById('closeIosFsModalBtn').addEventListener('click', () => iosFsModal.classList.add('hidden'));
+      document.getElementById('okIosFsModalBtn').addEventListener('click', () => iosFsModal.classList.add('hidden'));
+      document.getElementById('copyPageUrlBtn').addEventListener('click', () => {
+        try {
+          const tempInput = document.createElement('input');
+          tempInput.value = window.location.href;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          showToast('Đã chép link! Hãy dán vào Safari');
+        } catch (e) {
+          showToast('Hãy copy link trên thanh địa chỉ và mở bằng Safari');
+        }
+      });
 
       document.querySelectorAll('.fs-mode-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1403,32 +1467,6 @@
         state.virtualKeyboard = e.target.checked;
         if (!state.virtualKeyboard) iosVirtualKeyboard.classList.remove('open');
         saveState();
-      });
-
-      document.getElementById('toggleStatusBar').addEventListener('change', (e) => {
-        state.showStatusBar = e.target.checked;
-        saveState();
-        renderHeaderAndChrome();
-      });
-
-      document.getElementById('toggleRealClock').addEventListener('change', (e) => {
-        state.syncRealClock = e.target.checked;
-        document.getElementById('customClockRow').classList.toggle('hidden', state.syncRealClock);
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('customClockInput').addEventListener('input', (e) => {
-        state.customClock = e.target.value;
-        saveState();
-        updateClock();
-      });
-
-      document.getElementById('batterySlider').addEventListener('input', (e) => {
-        state.battery = Number(e.target.value);
-        document.getElementById('batteryValLabel').textContent = state.battery + '%';
-        saveState();
-        renderHeaderAndChrome();
       });
 
       // Tự động cuộn mượt
@@ -1705,12 +1743,6 @@
         document.getElementById('profileStatusInput').value = state.contactStatus || '';
         document.getElementById('profileAvatarPreview').src = state.avatarUrl;
         document.getElementById('toggleVirtualKbd').checked = !!state.virtualKeyboard;
-        document.getElementById('toggleStatusBar').checked = !!state.showStatusBar;
-        document.getElementById('toggleRealClock').checked = !!state.syncRealClock;
-        document.getElementById('customClockRow').classList.toggle('hidden', !!state.syncRealClock);
-        document.getElementById('customClockInput').value = state.customClock || '10:06';
-        document.getElementById('batterySlider').value = state.battery || 31;
-        document.getElementById('batteryValLabel').textContent = (state.battery || 31) + '%';
 
         document.querySelectorAll('.active-sender-btn').forEach((b) => {
           const isSelected = b.dataset.activesender === state.activeInputSender;
